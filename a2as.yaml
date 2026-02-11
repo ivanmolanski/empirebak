@@ -1,0 +1,323 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: ivanmolanski/empirebak
+    source: https://github.com/ivanmolanski/empirebak
+    branch: main
+    commit: "82021d1c"
+    scope: [adk_mcp_server.py, app/services/memory_agent.py, app/services/niche_agent.py, app/services/scraper_agent.py, app/services/website_agent.py,
+      app/services/analytics_agent.py, app/services/llm_agent.py, app/services/pmo_agent.py, app/services/seo_agent.py, app/services/tools.py,
+      app/services/autocoder_agent.py, app/services/review_agent.py, simple_mcp_server.py, app/services/error_handler_agent.py,
+      app/services/artifact_agent.py, app/services/human_in_loop_agent.py, app/services/agents.py, app/services/command_agent.py,
+      app/services/hosting_agent.py, app/config.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T17:02:09Z'
+    url: https://a2as.org/certified/agents/ivanmolanski/empirebak
+  signatures:
+    digest: sha256:o3tGJaEwAzVrxmfq4HnRmwmaYgBtaPP4slZiZlpYq1Q
+    key: ed25519:eu3E7tx_Oilp7GRqF0WIjzAvjcrHEHM_9UrgsBIT7kM
+    sig: ed25519:_6NXzIo6Ae-0hJ7WBvYC_DPcfz9S0Pj1ZAjh6Gc0Hbx6fGHTXfOEBjwr1A8FvnM5-blcI11HSzuSJ5to2VcdDg
+
+agents:
+  agent_12:
+    type: anonymous
+    models: [gemini-2.5-flash]
+    params:
+      name: AgentValidator
+  analytics_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    params:
+      name: AnalyticsAgent
+      description: Handles website analytics and monetization insights.
+  artifact_agent:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      name: ArtifactAgent
+  command_agent:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      class: CommandAgent
+      base: BaseAgent
+      name: CommandAgent
+      description: Lists and helps with available agent commands.
+  discovery_agent:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      name: NicheDiscoveryAgent
+  hosting_agent:
+    type: instance
+    models: [self.fallback_model]
+    params:
+      name: HostingAgent
+      description: Manages website deployment to various hosting providers
+      class: HostingAgent
+  llm_switch_agent:
+    type: instance
+    models: [gemini-2.0-flash-thinking-exp-01-21]
+    params:
+      name: LLMSwitchAgent
+      description: Handles switching between LLM providers (OpenRouter, Gemini).
+  main_workflow:
+    type: instance
+    params:
+      name: MainWorkflow
+      sub_agents: [llm_switch_agent, parallel_gather, refinement_loop]
+  memory_agent:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      name: MemoryAgent
+      description: Handles advanced memory/search.
+  parallel_gather:
+    type: instance
+    params:
+      name: ParallelGather
+      sub_agents: [discovery_agent, analytics_agent]
+  pmo_agent.0:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      instance: pmo_agent
+  pmo_agent.1:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      class: PMOAgent
+      base: BaseAgent
+      name: PMOAgent
+      description: Master agent orchestrating all sub-agents and workflows.
+      instance: pmo_agent
+  refinement_loop:
+    type: instance
+    params:
+      name: WebsiteRefinementLoop
+      max_iterations: "5"
+      sub_agents: [website_agent, RefinementChecker]
+  RefinementChecker:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      name: RefinementChecker
+  ScraperAgent:
+    type: instance
+    models: [gemini-2.0-flash]
+    params:
+      name: ScraperAgent
+      description: Scrapes and extracts data from websites automatically.
+  SEOAgent:
+    type: instance
+    models: [gemini-2.0-flash]
+    params:
+      name: SEOAgent
+      description: Optimizes websites for SEO automatically.
+  website_agent:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      name: WebsiteManagementAgent
+
+models:
+  gemini-2.0-flash:
+    type: literal
+    agents: [ScraperAgent, analytics_agent, SEOAgent]
+  gemini-2.0-flash-thinking-exp-01-21:
+    type: literal
+    agents: [llm_switch_agent]
+  gemini-2.5-flash:
+    type: default
+    agents: [discovery_agent, website_agent, pmo_agent.0, agent_12, memory_agent, artifact_agent, RefinementChecker, pmo_agent.1,
+      command_agent]
+  self.fallback_model:
+    type: literal
+    agents: [hosting_agent]
+
+teams:
+  main_workflow:
+    type: sequential
+    agents: [main_workflow, llm_switch_agent, parallel_gather, refinement_loop]
+  parallel_gather:
+    type: parallel
+    agents: [parallel_gather, discovery_agent, analytics_agent]
+  refinement_loop:
+    type: loop
+    agents: [refinement_loop, website_agent, RefinementChecker]
+
+imports:
+  adk_to_mcp_tool_type: google.adk.tools.mcp_tool.conversion_utils.adk_to_mcp_tool_type
+  Agent: pydantic_ai.Agent
+  agent_tool: google.adk.tools.agent_tool
+  analytics_agent: app.services.analytics_agent.analytics_agent
+  Any: typing.Any
+  artifact_agent: app.services.artifact_agent.artifact_agent
+  ArtifactAgent: app.services.artifact_agent.ArtifactAgent
+  AsyncGenerator: typing.AsyncGenerator
+  asyncio: asyncio
+  AutoCoderAgent: app.services.autocoder_agent.AutoCoderAgent
+  AVAILABLE_TOOLS: app.services.tools.AVAILABLE_TOOLS
+  BaseAgent: google.adk.agents.BaseAgent
+  BaseModel: pydantic.BaseModel
+  BaseSettings: pydantic_settings.BaseSettings
+  command_agent: app.services.command_agent.command_agent
+  CommandAgent: app.services.command_agent.CommandAgent
+  Dict: typing.Dict
+  discovery_agent: app.services.niche_agent.discovery_agent
+  Enum: enum.Enum
+  ErrorHandlerAgent: app.services.error_handler_agent.ErrorHandlerAgent
+  Event: google.adk.events.Event
+  EventActions: google.adk.events.EventActions
+  Field: pydantic.Field
+  FunctionTool: google.adk.tools.function_tool.FunctionTool
+  get_fastapi_mcp_tools: app.services.fastapi_mcp_tools.get_fastapi_mcp_tools
+  HumanInLoopAgent: app.services.human_in_loop_agent.HumanInLoopAgent
+  InitializationOptions: mcp.server.models.InitializationOptions
+  InMemorySessionService: google.adk.sessions.InMemorySessionService
+  InvocationContext: google.adk.agents.invocation_context.InvocationContext
+  json: json
+  Literal: typing.Literal
+  llm_switch_agent: app.services.llm_agent.llm_switch_agent
+  LlmAgent: google.adk.agents.LlmAgent
+  load_dotenv: dotenv.load_dotenv
+  logging: logging
+  LoopAgent: google.adk.agents.LoopAgent
+  mcp_types: mcp.types
+  MemoryAgent: app.services.memory_agent.MemoryAgent
+  NotificationOptions: mcp.server.lowlevel.NotificationOptions
+  Optional: typing.Optional
+  os: os
+  ParallelAgent: google.adk.agents.ParallelAgent
+  Path: pathlib.Path
+  pmo_agent: app.services.pmo_agent.pmo_agent
+  ReviewAgent: app.services.review_agent.ReviewAgent
+  Runner: google.adk.runners.Runner
+  ScraperAgent: app.services.scraper_agent.ScraperAgent
+  SEOAgent: app.services.seo_agent.SEOAgent
+  SequentialAgent: google.adk.agents.SequentialAgent
+  Server: mcp.server.lowlevel.Server
+  settings: app.config.settings
+  stdio: mcp.server.stdio
+  sys: sys
+  verify_compatibility: app.utils.version_check.verify_compatibility
+  website_agent: app.services.website_agent.website_agent
+
+functions:
+  __init__:
+    type: sync
+    module: app.services.hosting_agent
+    args: [self, provider]
+  _deploy_locally:
+    type: async
+    module: app.services.hosting_agent
+    args: [self, website_id, content_path, config]
+    params:
+      returns: Dict
+  _deploy_to_github_pages:
+    type: async
+    module: app.services.hosting_agent
+    args: [self, website_id, content_path, config]
+    params:
+      returns: Dict
+  _deploy_to_netlify:
+    type: async
+    module: app.services.hosting_agent
+    args: [self, website_id, content_path, config]
+    params:
+      returns: Dict
+  _deploy_to_vercel:
+    type: async
+    module: app.services.hosting_agent
+    args: [self, website_id, content_path, config]
+    params:
+      returns: Dict
+  _run_async_impl:
+    type: async
+    module: app.services.command_agent
+    args: [self, ctx]
+    params:
+      returns: AsyncGenerator
+  call_tool:
+    type: tool
+    module: simple_mcp_server
+    args: [name, arguments]
+  deploy_website:
+    type: async
+    module: app.services.hosting_agent
+    args: [self, website_id, content_path, config]
+    params:
+      returns: Dict
+  get_current_weather:
+    type: sync
+    module: app.services.tools
+    args: [parameters]
+    params:
+      returns: str
+  get_status:
+    type: async
+    module: app.services.hosting_agent
+    args: [self, website_id]
+    params:
+      returns: Dict
+  hello_world:
+    type: async
+    module: simple_mcp_server
+    args: [name]
+  list_tools:
+    type: tool
+    module: simple_mcp_server
+  run_autocoder_task:
+    type: sync
+    module: app.services.autocoder_agent
+    args: [user_input]
+  run_discovery_agent:
+    type: sync
+    module: app.services.agents
+    args: [user_input]
+  run_niche_discovery_task:
+    type: sync
+    module: app.services.niche_agent
+    args: [user_input]
+  run_server:
+    type: async
+    module: simple_mcp_server
+  run_website_agent:
+    type: sync
+    module: app.services.agents
+    args: [user_input]
+  run_website_management_task:
+    type: sync
+    module: app.services.website_agent
+    args: [user_input]
+  tool_to_mcp_type:
+    type: sync
+    module: adk_mcp_server
+    args: [tool]
+
+variables:
+  FALLBACK_LLM_MODEL:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [app.services.niche_agent, app.services.llm_agent, app.services.autocoder_agent, app.services.agents]
+  PRIMARY_LLM_MODEL:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [app.services.niche_agent, app.services.autocoder_agent, app.services.agents]
+
+files:
+  local_dir:
+    type: variable
+    actions: [read]
+    params:
+      caller: [os.makedirs]
+  mcp_server.log:
+    type: pattern
+    actions: [read]
+    params:
+      caller: [os.path.join]
+      pattern: [os.path.dirname(), logs, mcp_server.log]
